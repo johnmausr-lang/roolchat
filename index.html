@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07090f">
+<title>RoolChat — видеочат-рулетка без регистрации</title>
+<meta name="description" content="Мгновенный видеочат с незнакомцами. Без регистрации, P2P, HD-качество.">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#07090f;--panel:rgba(20,26,40,.72);--line:rgba(255,255,255,.08);--text:#eef2ff;--mute:#8b97b3;--a:#6366f1;--b:#06b6d4;--red:#f43f5e;--green:#22c55e;--r:18px}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1200px 600px at 20% -10%,#1b1f4a 0,transparent 60%),radial-gradient(900px 500px at 110% 110%,#073b4c 0,transparent 55%),var(--bg);color:var(--text);overflow:hidden;display:flex;flex-direction:column}
+header{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+.logo{font-weight:800;font-size:20px;letter-spacing:.3px;background:linear-gradient(90deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent}
+.pill{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);background:var(--panel);border:1px solid var(--line);padding:6px 12px;border-radius:99px;backdrop-filter:blur(10px)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mute)}.dot.ok{background:var(--green);box-shadow:0 0 8px var(--green)}.dot.mid{background:#f59e0b}.dot.bad{background:var(--red)}
+main{flex:1;min-height:0;display:grid;grid-template-columns:1fr 360px;gap:12px;padding:0 12px calc(12px + env(safe-area-inset-bottom))}
+.stage{position:relative;min-height:0;display:flex;flex-direction:column;gap:12px}
+.videos{position:relative;flex:1;min-height:0;border-radius:var(--r);overflow:hidden;background:#04060b;border:1px solid var(--line)}
+video{width:100%;height:100%;object-fit:cover;display:block}
+#remote{background:#04060b}
+.pip{position:absolute;right:12px;bottom:12px;width:26%;max-width:240px;min-width:110px;aspect-ratio:3/4;border-radius:14px;overflow:hidden;border:2px solid rgba(255,255,255,.18);box-shadow:0 10px 30px rgba(0,0,0,.5);background:#000}
+#local{transform:scaleX(-1)}#local.back{transform:none}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;color:var(--mute);background:rgba(4,6,11,.55);backdrop-filter:blur(6px);transition:opacity .25s}
+.overlay.hide{opacity:0;pointer-events:none}
+.spinner{width:46px;height:46px;border-radius:50%;border:3px solid rgba(255,255,255,.12);border-top-color:var(--b);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.tag{position:absolute;left:12px;top:12px;display:flex;gap:8px;align-items:center;font-size:12px;background:rgba(7,9,15,.6);backdrop-filter:blur(8px);padding:6px 10px;border-radius:10px;border:1px solid var(--line)}
+.controls{display:flex;align-items:center;gap:10px;padding:10px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);backdrop-filter:blur(14px)}
+button{font:inherit;color:#fff;border:0;cursor:pointer;border-radius:14px;padding:13px 18px;font-weight:600;transition:transform .1s,filter .15s}
+button:active{transform:scale(.96)}button:disabled{opacity:.4;cursor:not-allowed}
+.next{flex:1;background:linear-gradient(90deg,var(--a),var(--b));font-size:16px}.next:hover:not(:disabled){filter:brightness(1.12)}
+.ic{background:rgba(255,255,255,.08);width:48px;height:48px;padding:0;font-size:19px}.ic.off{background:var(--red)}
+.stop{background:rgba(244,63,94,.18);color:#fda4af}
+.chat{display:flex;flex-direction:column;min-height:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);backdrop-filter:blur(14px);overflow:hidden}
+.chat h3{font-size:14px;padding:14px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.report{background:none;color:var(--mute);padding:4px 8px;font-size:12px;font-weight:500}.report:hover{color:var(--red)}
+#msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+.m{max-width:85%;padding:9px 13px;border-radius:14px;font-size:14px;line-height:1.4;word-break:break-word;animation:in .18s}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.m.me{align-self:flex-end;background:linear-gradient(135deg,var(--a),#4f46e5);border-bottom-right-radius:4px}
+.m.peer{align-self:flex-start;background:rgba(255,255,255,.09);border-bottom-left-radius:4px}
+.m.sys{align-self:center;font-size:12px;color:var(--mute);background:none}
+#typing{height:18px;padding:0 16px;font-size:12px;color:var(--mute)}
+form{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
+form input{flex:1;min-width:0;background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--text);padding:12px 14px;border-radius:12px;font:inherit;outline:none}
+form input:focus,.setup input:focus{border-color:var(--a)}
+form button{background:var(--a);padding:0 16px}
+.setup{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(4,6,11,.78);backdrop-filter:blur(14px)}
+.card{width:100%;max-width:440px;background:#0f1424;border:1px solid var(--line);border-radius:24px;padding:28px;display:flex;flex-direction:column;gap:16px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.card h1{font-size:26px;line-height:1.2}.card p{color:var(--mute);font-size:14px;line-height:1.5}
+.setup input[type=text]{background:rgba(0,0,0,.4);border:1px solid var(--line);color:var(--text);padding:13px 14px;border-radius:12px;font:inherit;outline:none;width:100%}
+.chk{display:flex;gap:10px;font-size:13px;color:var(--mute);align-items:flex-start;line-height:1.4}.chk input{margin-top:2px;accent-color:var(--a)}
+.chatfab{display:none}
+@media(max-width:860px){
+ main{grid-template-columns:1fr;padding:0 8px calc(8px + env(safe-area-inset-bottom))}
+ .chat{position:fixed;left:8px;right:8px;bottom:calc(86px + env(safe-area-inset-bottom));height:50vh;z-index:4;transform:translateY(130%);transition:transform .25s}
+ .chat.open{transform:none}
+ .chatfab{display:block;position:relative}
+ .chatfab i{position:absolute;top:8px;right:8px;width:10px;height:10px;border-radius:50%;background:var(--red);display:none}
+ .pip{width:30%}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">ROOLCHAT</div>
+  <div class="pill"><span class="dot" id="srvDot"></span><span id="stats">Подключение…</span></div>
+</header>
+<main>
+  <section class="stage">
+    <div class="videos">
+      <video id="remote" autoplay playsinline></video>
+      <div class="tag" id="tag"><span class="dot" id="qDot"></span><span id="qTxt">Собеседник</span></div>
+      <div class="pip"><video id="local" autoplay muted playsinline></video></div>
+      <div class="overlay" id="ov"><div class="spinner" id="spin" style="display:none"></div><div id="ovTxt">Нажмите «Далее», чтобы найти собеседника</div></div>
+      <div class="setup" id="setup">
+        <div class="card">
+          <h1>Видеочат с незнакомцами.<br>Без регистрации.</h1>
+          <p>Прямое P2P-соединение, HD-видео и текстовый чат. Укажите интересы — найдём тех, кто на вашей волне.</p>
+          <input type="text" id="tags" maxlength="80" placeholder="Интересы через запятую: игры, кино, it">
+          <label class="chk"><input type="checkbox" id="age"><span>Мне есть 18 лет, я соглашаюсь с правилами: без насилия, оскорблений и запрещённого контента. Видео не записывается.</span></label>
+          <button class="next" id="go" disabled>Начать</button>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="ic" id="mic" title="Микрофон">🎤</button>
+      <button class="ic" id="cam" title="Камера">📷</button>
+      <button class="ic" id="flip" title="Сменить камеру">🔄</button>
+      <button class="next" id="next">Далее ⏎</button>
+      <button class="stop" id="stop" disabled>Стоп</button>
+      <button class="ic chatfab" id="fab">💬<i id="unread"></i></button>
+    </div>
+  </section>
+  <aside class="chat" id="chat">
+    <h3>Чат <button class="report" id="report" disabled>⚠ Пожаловаться</button></h3>
+    <div id="msgs"></div><div id="typing"></div>
+    <form id="form"><input id="inp" maxlength="500" placeholder="Сообщение…" autocomplete="off" disabled><button id="send" disabled>➤</button></form>
+  </aside>
+</main>
+<script>
+'use strict';
+const $=s=>document.getElementById(s);
+const WS_URL=window.ROOL_WS||((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
+let ws,pc,stream,pid=null,ice=[],iceServers=[{urls:'stun:stun.l.google.com:19302'}],state='idle',facing='user',retry=0,statT,typT,lastTyp=0;
+
+/* ---------- UI ---------- */
+function msg(t,c){const d=document.createElement('div');d.className='m '+c;d.textContent=t;$('msgs').appendChild(d);$('msgs').scrollTop=1e9;if(c==='peer'&&!$('chat').classList.contains('open'))$('unread').style.display='block'}
+function overlay(t,spin){$('ov').classList.toggle('hide',t===null);if(t!==null){$('ovTxt').textContent=t;$('spin').style.display=spin?'block':'none'}}
+function setState(s){state=s;const c=s==='chat';$('inp').disabled=$('send').disabled=$('report').disabled=!c;$('stop').disabled=s==='idle'}
+function quality(c,t){$('qDot').className='dot '+(c||'');if(t)$('qTxt').textContent=t}
+
+/* ---------- медиа ---------- */
+async function getMedia(){
+  if(stream)return true;
+  const tries=[{video:{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30,max:30},facingMode:facing},audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}},{video:true,audio:true},{video:true,audio:false}];
+  for(const c of tries){try{stream=await navigator.mediaDevices.getUserMedia(c);$('local').srcObject=stream;return true}catch(e){}}
+  msg('Нет доступа к камере/микрофону. Разрешите его в настройках браузера.','sys');return false;
+}
+async function flipCam(){
+  if(!stream)return;facing=facing==='user'?'environment':'user';
+  try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:720}}});
+    const nt=s.getVideoTracks()[0],ot=stream.getVideoTracks()[0];stream.addTrack(nt);stream.removeTrack(ot);ot.stop();
+    pc?.getSenders().find(x=>x.track?.kind==='video')?.replaceTrack(nt);$('local').classList.toggle('back',facing==='environment')}catch{facing=facing==='user'?'environment':'user'}
+}
+
+/* ---------- сигналинг ---------- */
+function connect(){
+  ws=new WebSocket(WS_URL);
+  ws.onopen=()=>{retry=0;$('srvDot').className='dot ok'};
+  ws.onclose=()=>{$('srvDot').className='dot bad';$('stats').textContent='Переподключение…';closePeer();if(state!=='idle'){setState('idle');overlay('Связь потеряна. Подключаемся…',true)}setTimeout(connect,Math.min(800*2**retry++,8000))};
+  ws.onmessage=onMsg;
+}
+const send=o=>ws&&ws.readyState===1&&ws.send(JSON.stringify({...o,pid}));
+async function onMsg(e){
+  const d=JSON.parse(e.data);
+  switch(d.type){
+    case'hello':iceServers=d.iceServers;if(state==='idle'&&$('setup').style.display==='none')overlay('Нажмите «Далее»');break;
+    case'stats':$('stats').textContent=`Онлайн: ${d.online}`;break;
+    case'waiting':setState('wait');overlay('Ищем собеседника…',true);quality('','Поиск…');break;
+    case'matched':
+      pid=d.pid;$('msgs').innerHTML='';setState('chat');
+      msg(d.common?.length?'Общие интересы: '+d.common.join(', '):'Вы на связи! Скажите привет 👋','sys');
+      overlay('Устанавливаем соединение…',true);startPeer(d.initiator);break;
+    case'offer':if(!pc)break;await pc.setRemoteDescription(d.sdp);await flush();{const a=await pc.createAnswer();await pc.setLocalDescription(a);send({type:'answer',sdp:pc.localDescription})}break;
+    case'answer':if(pc&&pc.signalingState==='have-local-offer'){await pc.setRemoteDescription(d.sdp);await flush()}break;
+    case'candidate':if(!pc||!d.candidate)break;if(pc.remoteDescription){pc.addIceCandidate(d.candidate).catch(()=>{})}else ice.push(d.candidate);break;
+    case'chat':$('typing').textContent='';msg(d.text,'peer');break;
+    case'typing':$('typing').textContent='печатает…';clearTimeout(typT);typT=setTimeout(()=>$('typing').textContent='',2000);break;
+    case'partner_left':msg('Собеседник вышел.','sys');closePeer();pid=null;setState('idle');overlay('Собеседник вышел. Нажмите «Далее»');quality('','Собеседник');break;
+    case'banned':closePeer();setState('idle');overlay('Доступ временно ограничен из-за жалоб.');break;
+  }
+}
+const flush=async()=>{for(const c of ice.splice(0))await pc.addIceCandidate(c).catch(()=>{})};
+
+/* ---------- WebRTC ---------- */
+async function startPeer(init){
+  closePeer();
+  pc=new RTCPeerConnection({iceServers,bundlePolicy:'max-bundle',iceCandidatePoolSize:2});
+  const me=pc;
+  stream.getTracks().forEach(t=>pc.addTrack(t,stream));
+  pc.ontrack=e=>{$('remote').srcObject=e.streams[0];$('remote').play?.().catch(()=>{})};
+  pc.onicecandidate=e=>e.candidate&&send({type:'candidate',candidate:e.candidate});
+  pc.onconnectionstatechange=()=>{
+    if(pc!==me)return;
+    const s=pc.connectionState;
+    if(s==='connected'){overlay(null);tune();statT=setInterval(pollStats,2000)}
+    if(s==='disconnected'&&init)setTimeout(()=>{if(pc===me&&pc.connectionState!=='connected')pc.restartIce()},3000);
+    if(s==='failed'){msg('Соединение не удалось, ищем нового…','sys');next()}
+  };
+  if(init){const o=await pc.createOffer();await pc.setLocalDescription(o);send({type:'offer',sdp:pc.localDescription})}
+}
+function tune(){ // потолок битрейта и приоритет плавности
+  pc.getSenders().forEach(s=>{if(s.track?.kind!=='video')return;try{s.track.contentHint='motion'}catch{}
+    const p=s.getParameters();if(!p.encodings?.length)p.encodings=[{}];p.encodings[0].maxBitrate=2_000_000;p.degradationPreference='maintain-framerate';s.setParameters(p).catch(()=>{})});
+}
+let prev={};
+async function pollStats(){
+  if(!pc)return;const r=await pc.getStats();let rtt=0,lost=0,recv=0;
+  r.forEach(x=>{if(x.type==='candidate-pair'&&x.nominated&&x.currentRoundTripTime)rtt=x.currentRoundTripTime*1000;
+    if(x.type==='inbound-rtp'&&x.kind==='video'){lost=x.packetsLost-(prev.l||0);recv=x.packetsReceived-(prev.r||0);prev={l:x.packetsLost,r:x.packetsReceived}}});
+  const loss=recv+lost>0?lost/(recv+lost)*100:0;
+  quality(rtt<150&&loss<2?'ok':rtt<350&&loss<8?'mid':'bad',`${Math.round(rtt)} мс`+(loss>1?` · потери ${loss.toFixed(0)}%`:''));
+}
+function closePeer(){clearInterval(statT);prev={};ice=[];if(pc){pc.onconnectionstatechange=pc.ontrack=pc.onicecandidate=null;pc.close();pc=null}$('remote').srcObject=null}
+
+/* ---------- действия ---------- */
+async function next(){
+  if(!await getMedia())return;
+  if(ws.readyState!==1){overlay('Нет связи с сервером…',true);return}
+  closePeer();pid=null;$('typing').textContent='';
+  const tags=$('tags').value.split(',').map(t=>t.trim().toLowerCase()).filter(Boolean);
+  ws.send(JSON.stringify({type:'find',tags}));
+}
+function stop(){closePeer();pid=null;ws.send(JSON.stringify({type:'stop'}));setState('idle');overlay('Поиск остановлен');quality('','Собеседник')}
+$('age').onchange=e=>$('go').disabled=!e.target.checked;
+$('go').onclick=async()=>{if(!await getMedia())return;$('setup').style.display='none';localStorage.setItem('rc_tags',$('tags').value);next()};
+$('next').onclick=next;$('stop').onclick=stop;$('flip').onclick=flipCam;
+$('report').onclick=()=>{if(confirm('Пожаловаться на собеседника и перейти к следующему?')){send({type:'report'});closePeer();pid=null;setState('idle');next()}};
+$('mic').onclick=()=>{const t=stream?.getAudioTracks()[0];if(t){t.enabled=!t.enabled;$('mic').classList.toggle('off',!t.enabled)}};
+$('cam').onclick=()=>{const t=stream?.getVideoTracks()[0];if(t){t.enabled=!t.enabled;$('cam').classList.toggle('off',!t.enabled)}};
+$('fab').onclick=()=>{$('chat').classList.toggle('open');$('unread').style.display='none'};
+$('form').onsubmit=e=>{e.preventDefault();const t=$('inp').value.trim();if(!t||state!=='chat')return;msg(t,'me');send({type:'chat',text:t});$('inp').value=''};
+$('inp').oninput=()=>{if(Date.now()-lastTyp>1500){lastTyp=Date.now();send({type:'typing'})}};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('setup').style.display!=='none')return;if(e.key==='Escape')next()});
+$('tags').value=localStorage.getItem('rc_tags')||'';
+if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+connect();
+</script>
+</body>
+</html>

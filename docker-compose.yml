@@ -1,0 +1,26 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      TRUST_PROXY: "1"
+      TURN_URL: turn:${DOMAIN}:3478
+      TURN_SECRET: ${TURN_SECRET}
+  caddy:            # авто-HTTPS (обязателен для камеры в браузере)
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    volumes: ["./deploy/Caddyfile:/etc/caddy/Caddyfile", "caddy:/data"]
+    environment: { DOMAIN: "${DOMAIN}" }
+    depends_on: [app]
+  coturn:           # TURN-ретранслятор для сложных NAT / мобильных сетей
+    image: coturn/coturn
+    restart: unless-stopped
+    network_mode: host
+    command: >
+      -n --log-file=stdout --fingerprint --no-cli --use-auth-secret
+      --static-auth-secret=${TURN_SECRET} --realm=${DOMAIN}
+      --external-ip=${PUBLIC_IP} --min-port=49160 --max-port=49200
+      --no-multicast-peers --denied-peer-ip=10.0.0.0-10.255.255.255
+      --denied-peer-ip=172.16.0.0-172.31.255.255 --denied-peer-ip=192.168.0.0-192.168.255.255
+volumes: { caddy: {} }
